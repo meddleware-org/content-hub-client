@@ -10,7 +10,7 @@ This page lists what the project speaks today, what is planned, what was conside
 
 ## Planned
 
-- Atom and WebSub for the owned feed
+- WebSub for the owned feed (Atom 1.0 is built and ships with the next hub release)
 
 ## Considered, not applicable
 
