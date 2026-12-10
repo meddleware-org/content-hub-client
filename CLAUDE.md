@@ -59,7 +59,7 @@ Every file has a header and every declaration a TSDoc comment (private declarati
 
 - The audit: [`docs/audit/content-hub-client-audit.md`](docs/audit/content-hub-client-audit.md).
 - How to propose a change: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- Consumer: `content-hub-ui` (exactly `0.0.1`); release it after this package. The service: `content-hub-service`, which holds the other copy of the vectors.
+- Consumer: `content-hub-ui` (pinned to the exact version); release it after this package. The service: `content-hub-service`, which holds the other copy of the vectors.
 
 ## Tests
 

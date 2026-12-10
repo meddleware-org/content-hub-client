@@ -78,5 +78,18 @@ describe('intent links', () => {
       'https://x.com/intent/tweet?text=Hello%20%26%20welcome%20%231&url=https%3A%2F%2Fexample.org%2Fa%3Fb%3Dc',
     )
     expect(() => fillIntent('{target_base}/x', { target_base: 'javascript:alert(1)' })).toThrow(IntentError)
+    // A base with a user name or password is refused, and no rejection message repeats the value that was rejected (the echo check).
+    for (const bad of ['https://alice:hunter2@host.example/t0ken-abc?key=KEY456', 'javascript:alert(1)', 'https://host.example/a b']) {
+      let message = ''
+      try {
+        fillIntent('{target_base}/x', { target_base: bad })
+      } catch (e) {
+        message = (e as Error).message
+      }
+      expect(message).not.toBe('')
+      for (const part of ['alice', 'hunter2', 't0ken-abc', 'KEY456', 'alert(1)', 'host.example']) expect(message).not.toContain(part)
+    }
+    // An @ after the host (in the path or the query) is not a user name.
+    expect(fillIntent('{target_base}/x', { target_base: 'https://host.example/a@b' })).toBe('https://host.example/a@b/x')
   })
 })

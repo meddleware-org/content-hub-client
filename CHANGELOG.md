@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `fillIntent` refuses a `target_base` that contains a user name or password (the message names the rule, not the value), as the server does now; tests cover both.
+
+## [Unreleased]
+
+## [0.0.3] - 2026-12-10
+
 ## [0.0.2] - 2026-11-27
 
 - Documentation: every file is annotated line by line and has a header; added `CONTRIBUTING.md`; README Development section; CLAUDE.md Commands, Gotchas and Related.

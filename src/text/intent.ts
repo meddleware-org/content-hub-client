@@ -45,6 +45,9 @@ export function fillIntent(template: string, values: Readonly<Record<string, str
     // The one placeholder that is a URL, not a value: it must be https (a `javascript:` or `http:` base is refused) and is not encoded.
     if (name === 'target_base') {
       if (!v.startsWith('https://') || /\s/.test(v)) throw new IntentError('target_base must be an https URL without spaces')
+      // A user name or password in the base would put a credential into every link built from it, as `safeHref` refuses elsewhere. The
+      // message names the key and the rule, never the value (CONF lens: a rejected URL is not repeated).
+      if (v.slice('https://'.length).split(/[/?#]/)[0]!.includes('@')) throw new IntentError('target_base must not contain a user name or password')
       out += v.replace(/\/+$/, '')
     } else {
       out += encode(v)

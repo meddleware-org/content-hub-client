@@ -9,6 +9,7 @@
 - AUDIT_TEMPLATE_TS.md (2026-11-01)
 - **Added 2026-11-21 (Part B documentation pass):** AUDIT_TEMPLATE_DOCS.md (2026-11-20); AUDIT_TEMPLATE_RFC.md (2026-11-19), partial: URLs, percent-encoding and the markups the renderers
   produce; AUDIT_TEMPLATE_IOP.md (2026-11-19), partial: the shared vectors and public API; AUDIT_TEMPLATE_PRIV.md (2026-11-20), partial: nothing is stored or requested.
+- **Added 2026-12-10:** AUDIT_TEMPLATE_CONF.md (2026-11-26), partial: the package reads no environment and makes no request; its one injected address is `target_base` of `fillIntent`, and its limits and enumerations are shared with the server by vectors.
 
 **Package manager / lockfile:** npm 11, package-lock.json committed
 **Module format:** ESM
@@ -35,6 +36,9 @@ unpacked, 41.0 kB packed (`npm pack --dry-run`). One package depends on it, `con
 | Drafts relied on | none |
 | Data a person can take away | none held: the package computes on text it is given |
 | Personal data | none held; a post's text is processed in memory only |
+| Configuration surface (CONF, added 2026-12-10) | none read from the environment, a file or a global. Values are arguments: `fillIntent(template, values)` (`target_base` is the only address), `limitsFromDefinition`, `check`'s limits; the constants (`X_URL_WEIGHT`, the route prefixes, `CSRF_HEADER`) are defined once in the module that owns them |
+| Values that can carry a credential (CONF) | `target_base` only (a base address supplied by a platform definition). It is validated (https, no whitespace, no user name or password: F6) and a rejection names the key and the rule, never the value |
+| Echo check (CONF) | `tests/text.test.ts` ("fills an intent"): an address with a user name, a password, a token in the path and a key in the query is refused and none of the four, nor the host, appears in the message; the Rust twin is `target_base_is_validated` in content-hub-service |
 
 ---
 
@@ -109,6 +113,13 @@ unsaid); (3) there was no `CONTRIBUTING.md`; (4) `src/model.ts` (32 exported dec
 **Impact:** none on the shipped code. A reader could not tell what is published or what the enumerations mean.
 **Remediation / evidence:** the facts above are checked against npm and the consumers' manifests; the documents are completed; every declaration is documented.
 
+### F6 — A `target_base` with a user name or password was accepted
+**Severity:** Low   **Disposition:** RESOLVED (2026-12-10, unreleased)
+**Where:** `src/text/intent.ts::fillIntent`, and its server twin `crates/core/src/text/intent.rs::fill` in content-hub-service.
+**Issue:** found by the first application of the CONF lens. The base was checked for `https://` and whitespace only, so `https://user:pass@host/` passed and every manual-assist link built from it carried the credential into the browser's address bar, history and the platform's logs. `safeHref` refuses such an address elsewhere in the platform.
+**Impact:** none today: the bases are public platform addresses from the shipped definitions. The risk is a definition edited by an operator.
+**Remediation / evidence:** both implementations refuse an authority that contains `@` (an `@` after the host, in the path or query, is allowed) with a message that names the rule and not the value. Tests on both sides assert the refusal, that no part of the rejected address (user name, password, path token, query key, host) is repeated, and that `https://host/a@b` still works. Ships in the next patch of each.
+
 ## Section A — Invariant verification matrix
 
 | # | Invariant (plain statement) | Enforced / asserted at (`file:fn`) | Proven by (test / code-assert / cross-project) | Status |
@@ -175,6 +186,22 @@ or a route is a coordinated change with the service, announced in `CHANGELOG.md`
 ### B.PRIV-1 / B.PRIV-2 / B.PRIV-3 Privacy inventories
 
 Personal data: none held. Nothing is stored in a browser or on disk, no request is made, there is no cookie, analytics or logging. Recorded 2026-11-21.
+
+### B.CONF-1 / B.CONF-2 / B.CONF-3 Configuration inventories (CONF lens, added 2026-12-10)
+
+**B.CONF-1 Inventory.** The package reads no environment variable, file or global.
+
+| Value | Source | Default | Can carry a credential | Validated | Echoed |
+| --- | --- | --- | --- | --- | --- |
+| `target_base` (a `fillIntent` value) | argument | none (empty, which then fails the https check) | yes (F6) | https, no whitespace, no user name or password | never |
+| the other `fillIntent` values | arguments | empty | no | percent-encoded, never trusted | never |
+| `X_URL_WEIGHT` | constant | 23 | no | n/a | no |
+| `ADMIN_PREFIX`, `PUBLIC_PREFIX`, `CSRF_HEADER` | constants | `/api/v1`, `/public/v1`, `X-Content-Hub-Request` | no | n/a | no |
+| platform limits and enumerations | `vectors.json` | the shared vectors | no | the vectors test compares every value with the server's | no |
+
+**B.CONF-2 Echo sweep** (2026-12-10): `grep -rn 'Error(' src` finds four messages, all in `fillIntent` (a malformed template, a bad base, a base with credentials, a result that is not https): each names the key or the rule, and none interpolates a value.
+
+**B.CONF-3 Duplicated literals.** The values this package shares with the server (the 23-character URL weight, the route tables, the CSRF header, the enumerations, the state machines, the per-platform limits) exist twice by design, once in each language; `tests/vectors.test.ts` and `check:vectors` keep them equal, and the server's own tests read the same `vectors.json`. That is the single-source test the lens asks for.
 
 ## Section C — Test-coverage & hermetic/live split
 
@@ -268,5 +295,6 @@ Personal data: none held. Nothing is stored in a browser or on disk, no request 
   the text parser documented pass by pass); `CONTRIBUTING.md` added; README Development section; CLAUDE.md Commands, Gotchas and Related. Found and fixed **F5** (documentation drift: the audit still called
   the package an unpublished scaffold). No defect found in the code. Verified live: npm `0.0.1` latest; one consumer read from its manifest; Dependabot #4 open. Re-run after editing: the same commands, all
   passing; the diff proven comment-only. Counts: F1 to F5.
+- 2026-12-10 — CONF lens first applied (D146), partial. Read every `src/` file for configured values and messages (B.CONF above); found **F6** (`target_base` with a user name or password accepted) and fixed it here and in the server's twin. `npx vitest run` (129 tests), `tsc --noEmit` and `eslint` pass; `cargo test -p content-hub-core intent`, clippy and fmt pass. Not run: the console (content-hub-ui) suite against the unreleased change.
 - [x] 2026-11-21: Template line cites DOCS, RFC, IOP and PRIV with their registry dates; their front-matter fields, Section B subsections and MUST rows added; F5 recorded in the findings and the log;
   the deployment status, packaging, test counts and consumers current.
